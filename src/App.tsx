@@ -10,6 +10,7 @@ import PlanList from './components/PlanList';
 import PlanEditor from './components/PlanEditor';
 import Analytics from './components/Analytics';
 import DataPanel from './components/DataPanel';
+import PlanDetail from './components/PlanDetail';
 import { applyTheme, readTheme, type ThemeKey } from './lib/theme';
 
 type Tab = 'plans' | 'analytics' | 'data';
@@ -25,6 +26,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('plans');
   const [theme, setTheme] = useState<ThemeKey>(readTheme);
   const [editing, setEditing] = useState<ConcertPlan | 'new' | null>(null);
+  const [viewing, setViewing] = useState<ConcertPlan | null>(null);
   const [toast, setToast] = useState('');
   const pushTimer = useRef<number | null>(null);
   const stateRef = useRef(state);
@@ -131,6 +133,8 @@ export default function App() {
     const next = exists ? state.plans.map((p) => (p.id === plan.id ? plan : p)) : [plan, ...state.plans];
     commit(next);
     setEditing(null);
+    // 从详情页进入编辑的，保存后回到详情；新建行程直接关闭
+    if (viewing && viewing.id === plan.id) setViewing(plan);
     showToast(exists ? '行程已更新' : '新行程已保存');
   }
 
@@ -166,12 +170,12 @@ export default function App() {
         {tab === 'plans' && (
           <PlanList
             plans={state.plans}
-            onEdit={(p) => setEditing(p)}
+            onEdit={(p) => setViewing(p)}
             onNew={() => setEditing('new')}
             onDelete={deletePlan}
           />
         )}
-        {tab === 'analytics' && <Analytics plans={state.plans} theme={theme} onDrill={(city) => { setTab('plans'); showToast(`已定位到 ${city} 的行程`); }} />}
+        {tab === 'analytics' && <Analytics plans={state.plans} theme={theme} onDrill={(id) => { const p = state.plans.find((x) => x.id === id); if (p) setViewing(p); }} />}
         {tab === 'data' && (
           <DataPanel
             plans={state.plans}
@@ -197,6 +201,13 @@ export default function App() {
         )}
       </main>
 
+      {viewing && !editing && (
+        <PlanDetail
+          plan={viewing}
+          onEdit={(p) => setEditing(p)}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {editing && (
         <PlanEditor
           initial={editing === 'new' ? null : editing}

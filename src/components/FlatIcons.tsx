@@ -9,6 +9,7 @@ const Svg = ({ size = 24, children, ...rest }: P & { children: React.ReactNode }
 );
 
 export const Plus = (p: P) => <Svg {...p}><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z" /></Svg>;
+export const Pencil = (p: P) => <Svg {...p}><path d="M4 16.5V20h3.5L19.8 7.7l-3.5-3.5L4 16.5zM20.7 4.6a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.6 1.6 3.5 3.5 1.4-1.8z" /></Svg>;
 export const X = (p: P) => <Svg {...p}><path d="M6.4 5.3 12 10.9l5.6-5.6 1.4 1.4-5.6 5.6 5.6 5.6-1.4 1.4-5.6-5.6-5.6 5.6-1.4-1.4 5.6-5.6-5.6-5.6z" /></Svg>;
 export const Trash2 = (p: P) => <Svg {...p}><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z" /></Svg>;
 export const Ticket = (p: P) => <Svg {...p}><path d="M4 6h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4V7a1 1 0 0 1 1-1zm9 2v2h2V8h-2zm0 4v2h2v-2h-2zm0 4v2h2v-2h-2z" /></Svg>;

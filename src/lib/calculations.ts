@@ -84,6 +84,46 @@ export function byCity(plans: ConcertPlan[]): { city: string; total: number; cou
     .sort((a, b) => b.total - a.total);
 }
 
+/** 行程日期区间：以门票日期为准，多张票跨天时取最早到最晚。 */
+export function planDateRange(plan: ConcertPlan): string {
+  const dates = plan.tickets
+    .map((t) => t.date)
+    .filter(Boolean)
+    .map((d) => d.split('-').map((n, i) => (i === 0 ? n : String(Number(n)))).join('/'))
+    .sort();
+  if (dates.length === 0) return '';
+  if (dates.length === 1) return dates[0];
+  return `${dates[0]} - ${dates[dates.length - 1]}`;
+}
+
+/** 按场次（每条行程记录）汇总，同城多场各自独立，不合并。 */
+export interface SessionDatum {
+  id: string;
+  label: string;
+  city: string;
+  concertName: string;
+  date: string;
+  total: number;
+}
+
+export function bySession(plans: ConcertPlan[]): SessionDatum[] {
+  return plans
+    .map((p) => {
+      const date = planDateRange(p);
+      const city = p.city || '未标注';
+      const concertName = p.concertName || '未命名';
+      return {
+        id: p.id,
+        label: `${city} · ${date}`,
+        city,
+        concertName,
+        date,
+        total: planTotals(p).total,
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+}
+
 /** 按年份汇总，用于时间维度筛选。 */
 export function byYear(plans: ConcertPlan[]): { year: string; total: number; count: number }[] {
   const map = new Map<string, { total: number; count: number }>();

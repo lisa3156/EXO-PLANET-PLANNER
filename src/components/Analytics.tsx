@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { ConcertPlan } from '../types';
 import { themeColor, type ThemeKey } from '../lib/theme';
-import { allTotals, byCity, byYear, extremes, fulfillment, fmtMoney, planTotals } from '../lib/calculations';
+import { allTotals, bySession, byYear, extremes, fulfillment, fmtMoney } from '../lib/calculations';
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { Trophy, TrendingUp, CheckCircle2, Clock3, ChevronDown, Plane } from './FlatIcons';
 
 interface Props {
   plans: ConcertPlan[];
   theme: ThemeKey;
-  onDrill: (city: string) => void;
+  onDrill: (id: string) => void;
 }
 
 function CustomTooltip({ active, payload, label }: any) {
@@ -18,6 +18,18 @@ function CustomTooltip({ active, payload, label }: any) {
       <div className="chart-tip-label">{label}</div>
       {payload.map((p: any) => <div key={p.name} className="chart-tip-row"><span style={{ background: p.color }} />{p.name}: <b>{fmtMoney(p.value)}</b></div>)}
     </div>
+  );
+}
+
+function SessionTick({ x, y, payload, axisLabel, axisTick }: any) {
+  const parts = String(payload.value).split(' · ');
+  const date = parts.length > 1 ? parts[parts.length - 1] : '';
+  const title = parts.length > 1 ? parts.slice(0, -1).join(' · ') : payload.value;
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text x={-9} y={-3} textAnchor="end" fill={axisLabel} fontSize={11}>{title}</text>
+      {date && <text x={-9} y={11} textAnchor="end" fill={axisTick} fontSize={10}>{date}</text>}
+    </g>
   );
 }
 
@@ -38,8 +50,10 @@ export default function Analytics({ plans, theme, onDrill }: Props) {
   const totals = allTotals(filtered);
   const fill = fulfillment(filtered);
   const ex = extremes(filtered);
-  const cities = byCity(filtered);
+  const sessions = bySession(filtered);
   const [showMore, setShowMore] = useState(false);
+
+  const chartHeight = Math.max(300, sessions.length * 40);
 
   const pieData = [
     { name: '门票', value: totals.ticket, color: COLORS.ticket },
@@ -73,7 +87,7 @@ export default function Analytics({ plans, theme, onDrill }: Props) {
             <div className="kpi-card hero-kpi">
               <div className="kpi-label">累计总开销</div>
               <div className="kpi-value">{fmtMoney(totals.total)}</div>
-              <div className="kpi-foot">{filtered.length} 站行程 · {cities.length} 座城市</div>
+              <div className="kpi-foot">{filtered.length} 站行程 · {new Set(filtered.map((p) => p.city || '未标注')).size} 座城市</div>
             </div>
             <div className="kpi-card"><div className="kpi-label"><span className="dot ticket" />门票</div><div className="kpi-value sm">{fmtMoney(totals.ticket)}</div><div className="kpi-foot">{pct(totals.ticket, totals.total)} 占总开销</div></div>
             <div className="kpi-card"><div className="kpi-label"><span className="dot flight" />交通</div><div className="kpi-value sm">{fmtMoney(totals.flight)}</div><div className="kpi-foot">{pct(totals.flight, totals.total)} 占总开销</div></div>
@@ -100,16 +114,18 @@ export default function Analytics({ plans, theme, onDrill }: Props) {
             </div>
 
             <div className="panel">
-              <div className="panel-title">城市开销对比 <span>点击柱子定位行程</span></div>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={cities} layout="vertical" margin={{ left: 10, right: 20 }} onClick={(s: any) => { if (s?.activePayload?.[0]) onDrill(s.activePayload[0].payload.city); }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={`${axisTick}26`} horizontal={false} />
-                  <XAxis type="number" tick={{ fill: axisTick, fontSize: 11 }} tickFormatter={(v) => `¥${v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v}`} />
-                  <YAxis type="category" dataKey="city" tick={{ fill: axisLabel, fontSize: 12 }} width={70} />
-                  <Tooltip content={<CustomTooltip />} cursor={{ fill: `${COLORS.flight}14` }} />
-                  <Bar dataKey="total" name="开销" fill={COLORS.flight} radius={[0, 4, 4, 0]} maxBarSize={46} />
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="panel-title">场次开销对比 <span>点击柱子定位该场 · 可滚动</span></div>
+              <div className="session-chart-scroll">
+                <ResponsiveContainer width="100%" height={chartHeight}>
+                  <BarChart data={sessions} layout="vertical" margin={{ left: 6, right: 20 }} onClick={(s: any) => { if (s?.activePayload?.[0]) onDrill(s.activePayload[0].payload.id); }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={`${axisTick}26`} horizontal={false} />
+                    <XAxis type="number" tick={{ fill: axisTick, fontSize: 11 }} tickFormatter={(v) => `¥${v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v}`} />
+                    <YAxis type="category" dataKey="label" tick={(props: any) => <SessionTick {...props} axisLabel={axisLabel} axisTick={axisTick} />} width={150} />
+                    <Tooltip content={<CustomTooltip />} cursor={{ fill: `${COLORS.flight}14` }} />
+                    <Bar dataKey="total" name="开销" fill={COLORS.flight} radius={[0, 4, 4, 0]} maxBarSize={26} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
           </div>
 
@@ -143,7 +159,7 @@ export default function Analytics({ plans, theme, onDrill }: Props) {
               </div>
               <div className="insight-card">
                 <div className="insight-icon"><Clock3 size={18} /></div>
-                <div><div className="insight-label">单站最高开销</div><div className="insight-value">{cities[0] ? fmtMoney(cities[0].total) : '—'}</div><div className="insight-note">{cities[0]?.city || '暂无'}</div></div>
+                <div><div className="insight-label">单站最高开销</div><div className="insight-value">{sessions[0] ? fmtMoney(sessions[0].total) : '—'}</div><div className="insight-note">{sessions[0] ? sessions[0].label : '暂无'}</div></div>
               </div>
             </div>
           )}

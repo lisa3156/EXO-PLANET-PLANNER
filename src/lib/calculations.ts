@@ -84,6 +84,14 @@ export function byCity(plans: ConcertPlan[]): { city: string; total: number; cou
     .sort((a, b) => b.total - a.total);
 }
 
+/** 首场演出日期：取门票最早日期，用于「最近」排序；无门票日期时返回空串。 */
+export function firstShowDate(plan: ConcertPlan): string {
+  return plan.tickets
+    .map((t) => t.date)
+    .filter(Boolean)
+    .sort()[0] || '';
+}
+
 /** 行程日期区间：以门票日期为准，多张票跨天时取最早到最晚。 */
 export function planDateRange(plan: ConcertPlan): string {
   const dates = plan.tickets

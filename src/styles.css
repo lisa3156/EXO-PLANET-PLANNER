@@ -125,7 +125,6 @@ input,select{outline:none}
 .plan-name{font-family:var(--display);font-size:17px;color:var(--ivory);margin:12px 0 10px;line-height:1.35;font-weight:600}
 .plan-meta{display:flex;align-items:center;gap:14px;color:var(--fog);font-size:11px}
 .plan-meta span{display:flex;align-items:center;gap:4px}
-.plan-date{margin-left:auto;color:var(--dim)}
 .plan-card-bottom{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}
 .plan-total{font-family:var(--display);font-size:19px;color:var(--accent);font-weight:600}
 .mini-bar{flex:1;display:flex;height:5px;border-radius:3px;overflow:hidden;background:rgba(var(--neutral-rgb),.1)}

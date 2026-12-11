@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ConcertPlan } from '../types';
-import { allTotals, fmtMoney, planTotals } from '../lib/calculations';
+import { allTotals, fmtMoney, planTotals, firstShowDate } from '../lib/calculations';
 import { Plus, Ticket, Plane, BedDouble, MapPin, ChevronRight, Trash2 } from './FlatIcons';
 
 interface Props {
@@ -11,11 +11,16 @@ interface Props {
 }
 
 export default function PlanList({ plans, onEdit, onNew, onDelete }: Props) {
-  const [sort, setSort] = useState<'created' | 'total' | 'city'>('created');
+  const [sort, setSort] = useState<'latest' | 'total' | 'city'>('latest');
   const totals = allTotals(plans);
   const sorted = [...plans].sort((a, b) => {
     if (sort === 'total') return planTotals(b).total - planTotals(a).total;
     if (sort === 'city') return a.city.localeCompare(b.city, 'zh-CN');
+    const ad = firstShowDate(a);
+    const bd = firstShowDate(b);
+    if (ad && bd) return bd.localeCompare(ad);
+    if (ad) return -1;
+    if (bd) return 1;
     return b.createdAt - a.createdAt;
   });
 
@@ -44,7 +49,7 @@ export default function PlanList({ plans, onEdit, onNew, onDelete }: Props) {
         <span>{plans.length} 站行程</span>
         <div className="sort-group">
           排序：
-          {([['created', '最近'], ['total', '开销'], ['city', '城市']] as const).map(([k, label]) => (
+          {([['latest', '最近'], ['total', '开销'], ['city', '城市']] as const).map(([k, label]) => (
             <button key={k} className={sort === k ? 'active' : ''} onClick={() => setSort(k)}>{label}</button>
           ))}
         </div>
@@ -74,7 +79,6 @@ export default function PlanList({ plans, onEdit, onNew, onDelete }: Props) {
                   <span><Ticket size={13} /> {p.tickets.length}</span>
                   <span><Plane size={13} /> {p.departureFlights.length + p.returnFlights.length}</span>
                   <span><BedDouble size={13} /> {p.hotels.length}</span>
-                  <span className="plan-date">{new Date(p.createdAt).toLocaleDateString('zh-CN')}</span>
                 </div>
                 <div className="booking-status" title="三个圆点依次为门票、交通、住宿：全部预订则点亮">
                   <span className="booking-status-label">BOOKING STATUS</span>

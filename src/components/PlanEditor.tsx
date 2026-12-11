@@ -125,7 +125,7 @@ export default function PlanEditor({ initial, plans, onSave, onClose }: Props) {
             remove={(id) => patch({ tickets: plan.tickets.filter((t) => t.id !== id) })}
             render={(t, up) => (
               <>
-                <input type="date" value={t.date} onChange={(e) => up({ date: e.target.value })} data-enter />
+                <DateInput value={t.date} onChange={(v) => up({ date: v })} data-enter />
                 <input value={t.seat} onChange={(e) => up({ seat: e.target.value })} placeholder="座位/票档" data-enter />
                 <AmountInput value={t.price} onChange={(v) => up({ price: v })} />
                 <StatusSelect value={t.status} onChange={(v) => up({ status: v })} />
@@ -156,8 +156,8 @@ export default function PlanEditor({ initial, plans, onSave, onClose }: Props) {
               <>
                 <input list="hist-hotel" value={h.name} onChange={(e) => up({ name: e.target.value })} placeholder="酒店名称" data-enter />
                 <datalist id="hist-hotel">{history.hotel.map((n) => <option key={n} value={n} />)}</datalist>
-                <input type="date" value={h.checkIn} onChange={(e) => up({ checkIn: e.target.value })} data-enter />
-                <input type="date" value={h.checkOut} onChange={(e) => up({ checkOut: e.target.value })} data-enter />
+                <DateInput value={h.checkIn} onChange={(v) => up({ checkIn: v })} data-enter />
+                <DateInput value={h.checkOut} onChange={(v) => up({ checkOut: v })} data-enter />
                 <AmountInput value={h.price} onChange={(v) => up({ price: v })} />
                 <StatusSelect value={h.status} onChange={(v) => up({ status: v })} />
               </>
@@ -190,6 +190,46 @@ export default function PlanEditor({ initial, plans, onSave, onClose }: Props) {
         </div>
       </div>
     </div>
+  );
+}
+
+const DATE_MAX = '9999-12-31';
+const DATETIME_MAX = '9999-12-31T23:59';
+
+/** 年份固定 4 位的日期输入，拦截浏览器允许的超长年份与越界值。 */
+function DateInput({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  return (
+    <input
+      type="date"
+      min="0001-01-01"
+      max={DATE_MAX}
+      value={value}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+        onChange(v);
+      }}
+      {...rest}
+    />
+  );
+}
+
+/** 年份固定 4 位的日期时间输入，value 兼容旧数据的空格分隔格式。 */
+function DateTimeInput({ value, onChange, ...rest }: { value: string; onChange: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  const display = value ? value.replace(' ', 'T').slice(0, 16) : '';
+  return (
+    <input
+      type="datetime-local"
+      min="0001-01-01T00:00"
+      max={DATETIME_MAX}
+      value={display}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return;
+        onChange(v);
+      }}
+      {...rest}
+    />
   );
 }
 
@@ -288,8 +328,8 @@ function FlightSection({ title, items, history, add, update, remove }: FlightPro
               <input list="hist-airport" value={f.depAirport} onChange={(e) => update(f.id, { depAirport: e.target.value })} placeholder="出发机场" data-enter />
               <input list="hist-airport" value={f.arrAirport} onChange={(e) => update(f.id, { arrAirport: e.target.value })} placeholder="到达机场" data-enter />
               <datalist id="hist-airport">{history.airport.map((n) => <option key={n} value={n} />)}</datalist>
-              <input type="datetime-local" value={f.depTime ? f.depTime.replace(' ', 'T').slice(0, 16) : ''} onChange={(e) => update(f.id, { depTime: e.target.value })} data-enter />
-              <input type="datetime-local" value={f.arrTime ? f.arrTime.replace(' ', 'T').slice(0, 16) : ''} onChange={(e) => update(f.id, { arrTime: e.target.value })} data-enter />
+              <DateTimeInput value={f.depTime} onChange={(v) => update(f.id, { depTime: v })} data-enter />
+              <DateTimeInput value={f.arrTime} onChange={(v) => update(f.id, { arrTime: v })} data-enter />
               <AmountInput value={f.price} onChange={(v) => update(f.id, { price: v })} />
               <StatusSelect value={f.status} onChange={(v) => update(f.id, { status: v })} />
             </div>
